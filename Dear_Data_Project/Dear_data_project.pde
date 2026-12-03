@@ -1,11 +1,12 @@
+  import processing.sound.*;
+  
   ArrayList<Star> stars = new ArrayList<Star>();
   int tick = 0;
   
-  // Menu and page controls these variables allow the pages to switch between themselves
-  boolean transitioning = false;
-  boolean genresPage = false;
+  // controls if the 3d page is shown
+
   boolean showAllPage = false;
-  float menuOffsetY = 0;
+  
   
   // Font used for title
   PFont titleFont;
@@ -20,34 +21,46 @@
   float zoom = 1.0;
   float lastMouseX;
   float lastMouseY;
+  PFont bodyFont;
+ SoundFile backgroundMusic;
+ SoundFile buttonSound;
 
 void setup() {
-  fullScreen(P3D);
+  //P3D is needed for the 3d episode visualisation and for the rotation controls
+  size(1280, 720, P3D);
+  //keeps animation at a consistant fraimrate
   frameRate(30);
-  smooth(8);
-// loads the font for my heading
+  smooth(4);
+  // uses fewer verticies for each shere because many are drawn at once which helps with rendering
+  sphereDetail(8);
+
   titleFont = createFont("MatchaStyle.ttf", 50);
   textFont(titleFont);
+  bodyFont = createFont("SansSerif", 14);
+  
+  backgroundMusic = new SoundFile(this, "background.wav");
+  buttonSound = new SoundFile(this, "button.wav");
+  
 // loads my episode datat when the sketch begins
   loadEpisodeData();
 }
 
 void draw() {
-  // show all button has its own background and 3D scene seperate from menu
+  // Switches between the menu and the 3D visualisation
   if (showAllPage) {
     draw3DScene();
     return;
   }
 
-  // Night-sky background for the menu and genre page.
+  // animated star background is only for menu
   background(30, 35, 55);
 
-  // Create a new star every 8 frames for background effect
-  if (tick % 8 == 0) {
+  // Create new stars periodically for the animated background.
+  if (tick % 12 == 0 && stars.size() < 100) {
     stars.add(new Star());
   }
 
-  // moves the stars down the screen and removes them when they have gone off screen
+  // Move the stars down the screen and remove them when they leave.
   for (int i = stars.size() - 1; i >= 0; i--) {
     Star star = stars.get(i);
     star.update();
@@ -59,217 +72,110 @@ void draw() {
 
   tick++;
 
-  // Move the menu upwards when the genres button is pressed
-  if (transitioning) {
-    menuOffsetY -= 8;
-
-    if (menuOffsetY < -height) {
-      genresPage = true;
-      transitioning = false;
-    }
-  }
-
-  // shows the genres page after the menu has moved off screen
-  if (genresPage) {
-    drawGenresPage();
-  } else {
-    drawMenu();
-  }
+  // Display the main menu.
+  drawMenu();
 }
 
 
-// main menu screen
 
+
+// Main menu screen.
 void drawMenu() {
-  pushMatrix();
-  // applies the vertical movement for the menu transition
-  translate(0, menuOffsetY);
-
   textAlign(CENTER, CENTER);
   textFont(titleFont);
   textSize(height * 0.075);
   fill(255, 248, 166);
-// main title
+
+  // Main title.
   text("KIYAH'S DEAR DATA", width * 0.5, height * 0.32);
 
-  // Subtitle
+  // Subtitle.
   textSize(height * 0.027);
   fill(255);
   text("Anime Episode Visualisation", width * 0.5, height * 0.40);
-// button dimensions change with screen size
+
+  // These dimensions are also used in mousePressed()
+// so the clickable area matches the visible button.
   float buttonW = width * 0.18;
   float buttonH = height * 0.085;
   float buttonX = width * 0.5;
+  float showAllY = height * 0.55;
 
-  // genres button
-  float genresY = height * 0.55;
-
+  // Show All button.
   rectMode(CENTER);
-  fill(40, 35, 80);
-  stroke(255, 248, 166);
-  strokeWeight(2);
-  rect(buttonX, genresY, buttonW, buttonH, 15);
-
-  fill(255);
-  noStroke();
-  textSize(height * 0.032);
-  text("GENRES", buttonX, genresY);
-
-  // show all button
-  float showAllY = height * 0.68;
-
   fill(40, 35, 80);
   stroke(255, 248, 166);
   strokeWeight(2);
   rect(buttonX, showAllY, buttonW, buttonH, 15);
 
+  // Button text.
   fill(255);
   noStroke();
+  textSize(height * 0.032);
   text("SHOW ALL", buttonX, showAllY);
-
-  popMatrix();
 }
 
 
-// genres selection page
 
-void drawGenresPage() {
-  // postion for six genre options
-  float[] genreX = {
-    width * 0.10, width * 0.26, width * 0.42,
-    width * 0.58, width * 0.74, width * 0.90
-  };
-
-  float[] genreY = {
-    height * 0.48, height * 0.35, height * 0.53,
-    height * 0.36, height * 0.53, height * 0.40
-  };
-// names shown underneath symbol
-  String[] genreNames = {
-    "Fantasy", "Historical", "Psychological",
-    "Sci-Fi", "Mystery", "Action"
-  };
-// place holder for genre symbols for now i just put letters
-  String[] genreSymbols = {
-    "F", "H", "P", "S", "M", "A"
-  };
-// keeps circles proportinal to screens dimensions
-  float circleSize = min(width * 0.115, height * 0.25);
-  float circleRadius = circleSize / 2;
-
-  // Draw connecting lines before drawing the circlesso the lines don't overlap with buttons
-  stroke(190, 190, 210, 180);
-  strokeWeight(2);
-
-  for (int i = 0; i < genreX.length - 1; i++) {
-    float x1 = genreX[i];
-    float y1 = genreY[i];
-    float x2 = genreX[i + 1];
-    float y2 = genreY[i + 1];
-// finds distance and direction between circles
-    float dx = x2 - x1;
-    float dy = y2 - y1;
-    float distanceBetween = dist(x1, y1, x2, y2);
-// shortens line so it meets edge of circle
-    float shortenX = dx / distanceBetween * circleRadius;
-    float shortenY = dy / distanceBetween * circleRadius;
-
-    line(
-      x1 + shortenX, y1 + shortenY,
-      x2 - shortenX, y2 - shortenY
-    );
-  }
-
-  // Page heading
-  textAlign(CENTER, CENTER);
-  textFont(titleFont);
-  textSize(height * 0.055);
-  fill(255, 248, 166);
-  text("CHOOSE A GENRE", width / 2, height * 0.14);
-
-  // draws genre circles, letters and genre names
-  for (int i = 0; i < genreNames.length; i++) {
-    fill(40, 35, 80);
-    stroke(255, 248, 166);
-    strokeWeight(2);
-
-    ellipse(
-      genreX[i], genreY[i],
-      circleSize, circleSize
-    );
-
-    // Symbol
-    fill(255, 248, 166);
-    noStroke();
-    textSize(circleSize * 0.35);
-    text(
-      genreSymbols[i],
-      genreX[i], genreY[i] - circleSize * 0.12
-    );
-
-    // Genre name
-    fill(255);
-    textSize(height * 0.022);
-    text(
-      genreNames[i],
-      genreX[i], genreY[i] + circleSize * 0.22
-    );
-  }
-}
 
 
 // mouse and the page controls
 
 void mousePressed() {
-  // remembers where the mouse has clickded so the dragging controls can figure out how far its moved
+  // Remembers the mouse position for the dragging controls.
   lastMouseX = mouseX;
   lastMouseY = mouseY;
 
-  // checks for a click on the back button when in the show all page
+  // Checks for a click on the Back button when in the 3D visualisation.
   if (showAllPage) {
-    // coordinates match the position of back button
     if (mouseX >= 20 && mouseX <= 120 &&
         mouseY >= 20 && mouseY <= 60) {
+      // Play the button sound.
+      buttonSound.play();
+
+      // Stop the background music.
+      backgroundMusic.stop();
+
+      // Return to the main menu.
       showAllPage = false;
       return;
     }
-// ignore the rest of the menu buttons on the page
+
+    // Ignore other clicks while on the 3D page.
     return;
   }
 
-  // Only allows the menu buttons to be clicked when the menu is showing and no transition is happening
-  if (!transitioning && !genresPage) {
-    // use the same button sizes and positions is the drawMenu() method
-    float buttonW = width * 0.18;
-    float buttonH = height * 0.085;
-    float buttonX = width * 0.5;
-// inclues the menus movement when checking the button position
-    float genresY = height * 0.55 + menuOffsetY;
-    float showAllY = height * 0.68 + menuOffsetY;
+  // Button dimensions must match the ones in drawMenu().
+  float buttonW = width * 0.18;
+  float buttonH = height * 0.085;
+  float buttonX = width * 0.5;
+  float showAllY = height * 0.55;
 
-    // checks if mouse is clicked within the genres button
-    if (mouseX > buttonX - buttonW / 2 &&
-        mouseX < buttonX + buttonW / 2 &&
-        mouseY > genresY - buttonH / 2 &&
-        mouseY < genresY + buttonH / 2) {
-      transitioning = true;
-    }// if true the animation that moves the menu up starts playing
+  // Checks whether the Show All button was clicked and only changes the page if button click is inside area
+  if (mouseX > buttonX - buttonW / 2 &&
+      mouseX < buttonX + buttonW / 2 &&
+      mouseY > showAllY - buttonH / 2 &&
+      mouseY < showAllY + buttonH / 2) {
 
-    // if not check is the show all button was pressed
-    else if (mouseX > buttonX - buttonW / 2 &&
-             mouseX < buttonX + buttonW / 2 &&
-             mouseY > showAllY - buttonH / 2 &&
-             mouseY < showAllY + buttonH / 2) {
-      showAllPage = true;
-      stars.clear();
-    }// if yes open the 3d data visulisation and remove the star background
+     // Play the button sound.
+    buttonSound.play();
+
+    // Start looping the background music.
+    backgroundMusic.loop();
+
+    // Open the 3D visualisation.
+    showAllPage = true;
+
+    // Remove the menu stars.
+    stars.clear();
   }
 }
 
 void mouseDragged() {
-  // Dragging the mouse rotates the 3d visulisation
+  // Mouse dragging changes the viewing angle of the 3D arrangement.
+  // Horizontal movement rotates around Y and vertical movement around X.
   if (showAllPage) {
-    // vertical movement changes the rotation around x axis and horizontal moves around y axis
+    
     rotationY += (mouseX - lastMouseX) * 0.01;
     rotationX += (mouseY - lastMouseY) * 0.01;
   }
@@ -277,14 +183,20 @@ void mouseDragged() {
   lastMouseX = mouseX;
   lastMouseY = mouseY;
 }
+//scrolling with the mouse wheekl changes the zoom of the scene
 
 void mouseWheel(processing.event.MouseEvent event) {
-  // gets the direction and amous on the mouse wheel movement
-  float scroll = event.getCount();
-// adjusts the zoom depending on how far the wheel moves
-  zoom -= scroll * 0.1;
-  // keeos the zoom between 0.4 and 3 so the scene is not too big or small
-  zoom = constrain(zoom, 0.4, 3.0);
+  
+ 
+  // Only allow zooming while viewing the 3D visualisation.
+  if (showAllPage) {
+    float scroll = event.getCount();
+
+    zoom -= scroll * 0.1;
+
+    // Keep the zoom within usable limits.
+    zoom = constrain(zoom, 0.4, 3.0);
+  }
 }
 
 
@@ -491,6 +403,8 @@ class Episode {
   color glowColour;
 // stores the episode image
   PImage animeImage;
+  String imageName;
+  boolean imageAttempted = false;
 
   Episode(
     String title, String genre, String episodeNumber,
@@ -510,9 +424,13 @@ class Episode {
     memoryScore = getMemoryScore(memory);
     this.dateWatched = dateWatched;
     this.watchedBefore = watchedBefore;
+    this.imageName = imageName;
 
-    // Arrange episodes in a spiral.
+    // Uses an angle close to the golden angle to spread episodes
+    // around the centre instead of placing them in regular rows.
     angle = episodes.size() * 2.399963f;
+    // Gradually increases the distance from the centre to create
+    // a wider spiral as more episodes are added
     distance = 65 + 34 * sqrt(episodes.size());
     // adds vertical variation so the sheres aren't all level
     verticalPosition = random(-100, 100);
@@ -527,14 +445,7 @@ class Episode {
     genreColour = getGenreColour(genre);
     glowColour = getFeelingColour(feeling);
 
-    // Load an image from data/images.
-    if (imageName != null && !imageName.trim().isEmpty()) {
-      animeImage = loadImage("images/" + imageName.trim());
-    // prints a message if the image couldn't be found
-      if (animeImage == null) {
-        println("Image not found: " + imageName);
-      }
-    }
+   
   }
   // Draws each episode as a 3D sphere, with different visual effects
   // to show the information collected about it.
@@ -605,8 +516,8 @@ class Episode {
     }
 
     beginShape(QUAD_STRIP);
-    for (int j = 0; j <= 12; j++) {
-      float a = lerp(startAngle, endAngle, j / 12.0);
+    for (int j = 0; j <= 6; j++) {
+      float a = lerp(startAngle, endAngle, j / 6.0);
 
       vertex(
         cos(a) * (orbitRadius - orbitThickness),
@@ -740,11 +651,12 @@ color getFeelingColour(String feeling) {
 void draw3DScene() {
   // Plain background: no animated stars on this page.
   background(12, 15, 30);
-
+ // Reset the camera and apply lighting for the 3D objects.
   camera();
   lights();
 
-  // Position and rotate the episode arrangement.
+   // Keep the transformations together so they affect the whole
+  // arrangement without changing the position of the information panel.
   pushMatrix();
   translate(width / 2, height / 2, 0);
   scale(zoom);
@@ -780,6 +692,20 @@ void drawEpisodeInfo() {
   }
 // stores the episode being hovered over in a short variable so information can be accessed more easily
   Episode e = hoveredEpisode;
+  // Only loads the image when this episode is selected.
+if (!e.imageAttempted) {
+  e.imageAttempted = true;
+
+  if (e.imageName != null && !e.imageName.trim().isEmpty()) {
+    e.animeImage = loadImage("images/" + e.imageName.trim());
+
+    if (e.animeImage != null) {
+      e.animeImage.resize(300, 0);
+    } else {
+      println("Image not found: " + e.imageName);
+    }
+  }
+}
 // resets the camera so the information stays in the smae place instead of moving with the 3D scene
   camera();
   // disabes depth testing so panel is on top of 3d scene
@@ -828,12 +754,13 @@ void drawEpisodeInfo() {
   } else {
     
     fill(180, 180, 205);
-    textFont(createFont("SansSerif", 14));
+    textFont(bodyFont);
     text("No image loaded", imageX, imageY + 50);
   }
 // text colour and font for information
   fill(255);
-  textFont(createFont("SansSerif", 14));
+  
+  textFont(bodyFont);
   
 // displays all the episode infromation in the info panel
 
@@ -870,8 +797,10 @@ void drawBackButton() {
   fill(255);
   noStroke();
   textAlign(CENTER, CENTER);
-  textFont(createFont("SansSerif", 16));
+  textFont(bodyFont);
+  textSize(16);
   text("BACK", 70, 40);
+ 
 // re enables depth testing after button is drawn
   hint(ENABLE_DEPTH_TEST);
 }
