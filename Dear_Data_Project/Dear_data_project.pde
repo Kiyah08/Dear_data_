@@ -604,13 +604,16 @@ color getGenreColour(String genre) {
 // Feelings colour
 
 color getFeelingColour(String feeling) {
-  // return netural colour if no feeling is recorded
+
+  // Return a neutral colour if no feeling is recorded.
   if (feeling == null) {
     return color(170, 175, 195);
   }
-// convert into lowercase
+
+  // Convert the feeling into lowercase.
   String f = feeling.toLowerCase();
-// if two feelings are mentioned blend the colours
+
+  // Blend colours when two feelings are mentioned.
   if (f.contains("tense") && f.contains("excited")) {
     return lerpColor(
       color(255, 55, 75),
@@ -634,7 +637,33 @@ color getFeelingColour(String feeling) {
       0.5
     );
   }
-// assign colours when one feeling is found
+
+  
+  if (f.contains("fascinated") && f.contains("tense")) {
+    return lerpColor(
+      color(185, 75, 255),
+      color(255, 55, 75),
+      0.5
+    );
+  }
+
+  if (f.contains("happy") && f.contains("sad")) {
+    return lerpColor(
+      color(255, 225, 60),
+      color(65, 120, 255),
+      0.5
+    );
+  }
+
+  if (f.contains("sad") && f.contains("tense")) {
+    return lerpColor(
+      color(65, 120, 255),
+      color(255, 55, 75),
+      0.5
+    );
+  }
+
+  // Assign colours when only one feeling is found.
   if (f.contains("excited")) return color(255, 135, 35);
   if (f.contains("sad")) return color(65, 120, 255);
   if (f.contains("tense")) return color(255, 55, 75);
